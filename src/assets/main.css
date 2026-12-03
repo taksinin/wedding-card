@@ -78,19 +78,20 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* Custom thin romantic scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
+/* Hide all scrollbars visually while keeping normal smooth scrolling */
+html,
+body,
+* {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE / Edge legacy */
 }
-::-webkit-scrollbar-track {
-  background: #FDF7F7;
-}
-::-webkit-scrollbar-thumb {
-  background: #E2BCC2;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #C8828A;
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge, Opera */
+  width: 0;
+  height: 0;
 }
 
 /* Gentle floating animation */
