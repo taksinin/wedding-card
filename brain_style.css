@@ -1,0 +1,255 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Sarabun:wght@300;400;500;600;700;800&display=swap');
+
+* {
+  font-family: 'Inter', 'Sarabun', -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro Rounded", sans-serif;
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 2px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Dynamic Island Waveform Animations (7 Audio Bars) */
+@keyframes wave1 { 0%, 100% { height: 4px; } 50% { height: 11px; } }
+@keyframes wave2 { 0%, 100% { height: 7px; } 50% { height: 14px; } }
+@keyframes wave3 { 0%, 100% { height: 11px; } 50% { height: 5px; } }
+@keyframes wave4 { 0%, 100% { height: 5px; } 50% { height: 13px; } }
+@keyframes wave5 { 0%, 100% { height: 12px; } 50% { height: 6px; } }
+@keyframes wave6 { 0%, 100% { height: 6px; } 50% { height: 12px; } }
+@keyframes wave7 { 0%, 100% { height: 3px; } 50% { height: 9px; } }
+
+.animate-wave-1 { animation: wave1 0.75s ease-in-out infinite; }
+.animate-wave-2 { animation: wave2 0.85s ease-in-out infinite 0.1s; }
+.animate-wave-3 { animation: wave3 0.65s ease-in-out infinite 0.2s; }
+.animate-wave-4 { animation: wave4 0.9s ease-in-out infinite 0.15s; }
+.animate-wave-5 { animation: wave5 0.7s ease-in-out infinite 0.05s; }
+.animate-wave-6 { animation: wave6 0.8s ease-in-out infinite 0.25s; }
+.animate-wave-7 { animation: wave7 0.6s ease-in-out infinite 0.18s; }
+
+/* App Opening & Closing Smooth iOS Zoom Animation */
+.app-zoom-enter-active,
+.app-zoom-leave-active {
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 37px !important;
+  overflow: hidden !important;
+}
+.app-zoom-enter-from {
+  transform: scale(0.65);
+  opacity: 0;
+  border-radius: 37px !important;
+}
+.app-zoom-leave-to {
+  transform: scale(0.78);
+  opacity: 0;
+  border-radius: 37px !important;
+}
+
+.rounded-screen {
+  border-radius: 37px !important;
+  overflow: hidden !important;
+  -webkit-mask-image: -webkit-radial-gradient(white, black) !important;
+}
+
+/* Slide down transition */
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.slide-down-enter-from,
+.slide-down-leave-to {
+  transform: translateY(-120%);
+  opacity: 0;
+}
+
+/* Slide up transition for AirShare & bottom sheets */
+.slide-up-enter-active,
+.slide-up-leave-active {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+.slide-up-enter-from,
+.slide-up-leave-to {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+/* Fade transition for modal overlays & backdrop */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+@keyframes slideUpModal {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-up {
+  animation: slideUpModal 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Phone Chassis Layout States & Transitions */
+.phone-chassis {
+  position: absolute !important;
+  width: 298px;
+  height: 588px;
+  transform-origin: bottom right !important;
+  transform: scale(var(--phone-scale, 1)) !important;
+  transition: top 0.55s cubic-bezier(0.16, 1, 0.3, 1), left 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+  z-index: 100;
+}
+
+/* State 0: Centered (For browser testing & npm run dev) */
+.phone-chassis-centered {
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) scale(var(--phone-scale, 1)) !important;
+  transform-origin: center center !important;
+  opacity: 1 !important;
+  box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.9), 0 0 50px rgba(99, 102, 241, 0.15) !important;
+}
+
+.phone-chassis-centered-hidden {
+  left: 50% !important;
+  top: 150% !important;
+  transform: translate(-50%, -50%) scale(var(--phone-scale, 1)) !important;
+  transform-origin: center center !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+/* State 1: Active (Anchored at bottom-right corner) */
+.phone-chassis-active {
+  left: calc(100% - 314px) !important;
+  top: calc(100% - 604px) !important;
+  opacity: 1 !important;
+}
+
+/* State 2: Peek (Top portion peeking at bottom-right) */
+.phone-chassis-peek {
+  left: calc(100% - 314px) !important;
+  top: calc(100% - 130px) !important;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5) !important;
+  opacity: 1 !important;
+}
+
+/* State 3: Hidden (Completely off-screen at bottom-right) */
+.phone-chassis-hidden {
+  left: calc(100% - 314px) !important;
+  top: calc(100% + 100px) !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+.fade-scale-enter-active,
+.fade-scale-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.fade-scale-enter-from,
+.fade-scale-leave-to {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+/* =========================================================================
+   FontAwesome 6 Free Compatibility Polyfills (Pro / Custom Missing Glyphs)
+   ========================================================================= */
+.fa-arrow-up-right,
+.fa-solid.fa-arrow-up-right,
+i.fa-arrow-up-right {
+  display: inline-block;
+  font-family: "Font Awesome 6 Free" !important;
+  font-weight: 900 !important;
+  font-style: normal;
+}
+.fa-arrow-up-right::before,
+.fa-solid.fa-arrow-up-right::before,
+i.fa-arrow-up-right::before {
+  content: "\f062" !important; /* fa-arrow-up rotated 45deg -> ↗ */
+  display: inline-block;
+  transform: rotate(45deg);
+}
+
+.fa-arrow-down-left,
+.fa-solid.fa-arrow-down-left,
+i.fa-arrow-down-left {
+  display: inline-block;
+  font-family: "Font Awesome 6 Free" !important;
+  font-weight: 900 !important;
+  font-style: normal;
+}
+.fa-arrow-down-left::before,
+.fa-solid.fa-arrow-down-left::before,
+i.fa-arrow-down-left::before {
+  content: "\f063" !important; /* fa-arrow-down rotated 45deg -> ↙ */
+  display: inline-block;
+  transform: rotate(45deg);
+}
+
+.fa-radar,
+.fa-solid.fa-radar,
+i.fa-radar {
+  display: inline-block;
+  font-family: "Font Awesome 6 Free" !important;
+  font-weight: 900 !important;
+  font-style: normal;
+}
+.fa-radar::before,
+.fa-solid.fa-radar::before,
+i.fa-radar::before {
+  content: "\f519" !important; /* fa-tower-broadcast */
+}
+
+.fa-arrow-down-right-dots,
+.fa-solid.fa-arrow-down-right-dots,
+i.fa-arrow-down-right-dots {
+  display: inline-block;
+  font-family: "Font Awesome 6 Free" !important;
+  font-weight: 900 !important;
+  font-style: normal;
+}
+.fa-arrow-down-right-dots::before,
+.fa-solid.fa-arrow-down-right-dots::before,
+i.fa-arrow-down-right-dots::before {
+  content: "\f124" !important; /* fa-location-arrow rotated 135deg */
+  display: inline-block;
+  transform: rotate(135deg);
+}
+
+/* iOS Control Center Slide Down Animation */
+.control-center-enter-active,
+.control-center-leave-active {
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+}
+.control-center-enter-from,
+.control-center-leave-to {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+.control-center-enter-to,
+.control-center-leave-from {
+  transform: translateY(0);
+  opacity: 1;
+}
+</style>
