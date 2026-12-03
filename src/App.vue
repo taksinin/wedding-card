@@ -525,9 +525,12 @@ onMounted(async () => {
       backend: {
         ...defaults.backend,
         ...(savedConfig.backend || {}),
-        // Env variable always wins if configured on Vercel
-        googleScriptUrl:
-          defaults.backend.googleScriptUrl || savedConfig.backend?.googleScriptUrl || '',
+        // Prefer valid default/env script URL over stale saved value
+        googleScriptUrl: isCloudEnabled(defaults.backend.googleScriptUrl)
+          ? defaults.backend.googleScriptUrl
+          : isCloudEnabled(savedConfig.backend?.googleScriptUrl)
+            ? savedConfig.backend.googleScriptUrl
+            : '',
       },
     }
   }

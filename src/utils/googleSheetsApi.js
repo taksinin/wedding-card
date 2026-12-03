@@ -3,13 +3,22 @@
  * Uses text/plain POST payloads to avoid CORS preflight failures with Google Apps Script.
  */
 
+export function normalizeScriptUrl(scriptUrl) {
+  return String(scriptUrl || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim()
+}
+
 export function isCloudEnabled(scriptUrl) {
-  return Boolean(scriptUrl && scriptUrl.trim().startsWith('https://script.google.com/'))
+  const clean = normalizeScriptUrl(scriptUrl)
+  return Boolean(clean && clean.startsWith('https://script.google.com/') && !clean.includes('xxxxx'))
 }
 
 export async function fetchPublicData(scriptUrl) {
-  if (!isCloudEnabled(scriptUrl)) return null
-  const url = `${scriptUrl.trim()}?action=getPublicData&_t=${Date.now()}`
+  const clean = normalizeScriptUrl(scriptUrl)
+  if (!isCloudEnabled(clean)) return null
+  const url = `${clean}?action=getPublicData&_t=${Date.now()}`
   const res = await fetch(url, { method: 'GET', redirect: 'follow' })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const data = await res.json()
@@ -18,10 +27,11 @@ export async function fetchPublicData(scriptUrl) {
 }
 
 export async function fetchAdminData(scriptUrl, pin) {
-  if (!isCloudEnabled(scriptUrl)) {
+  const clean = normalizeScriptUrl(scriptUrl)
+  if (!isCloudEnabled(clean)) {
     throw new Error('ยังไม่ได้ตั้งค่า Google Apps Script URL')
   }
-  const url = `${scriptUrl.trim()}?action=getAdminData&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`
+  const url = `${clean}?action=getAdminData&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`
   const res = await fetch(url, { method: 'GET', redirect: 'follow' })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const data = await res.json()
@@ -30,8 +40,9 @@ export async function fetchAdminData(scriptUrl, pin) {
 }
 
 export async function postToSheet(scriptUrl, action, payload) {
-  if (!isCloudEnabled(scriptUrl)) return null
-  const res = await fetch(scriptUrl.trim(), {
+  const clean = normalizeScriptUrl(scriptUrl)
+  if (!isCloudEnabled(clean)) return null
+  const res = await fetch(clean, {
     method: 'POST',
     redirect: 'follow',
     headers: {

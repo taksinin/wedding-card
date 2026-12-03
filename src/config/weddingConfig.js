@@ -131,11 +131,21 @@ export const defaultWeddingConfig = {
     qrImage: '', // ถ้าใส่ URL/path ของรูป QR จริงจะแสดงทันที หรืออัปโหลดผ่านหน้าเว็บได้เลย
   },
   // Google Sheets + Google Drive Backend (Apps Script Web App)
-  // ใส่ URL ของ Google Apps Script ใน .env (VITE_GOOGLE_SCRIPT_URL) หรือวางตรงนี้เพื่อให้ทุกคนเห็นข้อมูลร่วมกันจริง
+  // ใช้ค่าจาก VITE_GOOGLE_SCRIPT_URL เฉพาะเมื่อเป็นลิงก์ script.google.com ที่ถูกต้อง มิฉะนั้นใช้ลิงก์สำรองด้านล่างอัตโนมัติ
   backend: {
-    googleScriptUrl: import.meta.env.VITE_GOOGLE_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbzjWaD_ZnOLLT9r4fTZPU5Y65IW1iJIrr-JGUl7i1jg0_BNOlrwuEsE6O07XHmYaGc/exec',
+    googleScriptUrl: (() => {
+      const envUrl = String(import.meta.env.VITE_GOOGLE_SCRIPT_URL || '')
+        .trim()
+        .replace(/^['"]+|['"]+$/g, '')
+        .trim()
+      const defaultUrl =
+        'https://script.google.com/macros/s/AKfycbzjWaD_ZnOLLT9r4fTZPU5Y65IW1iJIrr-JGUl7i1jg0_BNOlrwuEsE6O07XHmYaGc/exec'
+      return envUrl.startsWith('https://script.google.com/') && !envUrl.includes('xxxxx')
+        ? envUrl
+        : defaultUrl
+    })(),
     localAdminPin: import.meta.env.VITE_ADMIN_PIN || '2026',
-    // ปรับเป็น false เมื่อ deploy ใช้งานจริง เพื่อให้แขกทั่วไปไม่เห็นปุ่ม "จัดการรูปภาพ" (บ่าวสาวยังเข้าผ่าน /#admin ได้)
+    // ปรับเป็น false เมื่อ deploy ใช้งานจริง เพื่อให้แขกทั่วไปไม่เห็นปุ่ม "จัดการรูปภาพ" (บ่าวสาวยังเข้าผ่าน /admin ได้)
     showPublicStudio: false,
   },
 }
