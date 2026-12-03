@@ -19,70 +19,6 @@
       class="relative z-10 min-h-screen transition-opacity duration-700"
       :class="contentReady ? 'opacity-100' : 'opacity-0'"
     >
-      <!-- Top Navigation Bar (no backdrop-filter for max FPS) -->
-      <div class="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3 bg-[#FFFDFB]/95 border-b border-blush-200/60 shadow-sm">
-        <a
-          href="#hero"
-          class="font-script text-2xl sm:text-[26px] text-ink leading-none hover:text-blush-600 transition-colors"
-        >
-          {{ weddingConfig.couple.brideEnglish }} &amp; {{ weddingConfig.couple.groomEnglish }}
-        </a>
-
-        <!-- Desktop quick nav links -->
-        <nav class="hidden md:flex items-center gap-5 text-xs font-medium text-ink-soft">
-          <a href="#story" class="hover:text-blush-600 transition-colors">ภาพความทรงจำ</a>
-          <a href="#timeline" class="hover:text-blush-600 transition-colors">กำหนดการ</a>
-          <a href="#location" class="hover:text-blush-600 transition-colors">สถานที่</a>
-          <a href="#rsvp" class="hover:text-blush-600 transition-colors">ตอบรับคำเชิญ</a>
-          <a href="#wishes" class="hover:text-blush-600 transition-colors">คำอวยพร</a>
-          <a href="#gift-qr" class="hover:text-blush-600 transition-colors">QR ธนาคาร</a>
-          <a href="#share-moment" class="hover:text-blush-600 transition-colors">Share Moment</a>
-        </nav>
-
-        <div class="flex items-center gap-2">
-          <!-- Cloud live sync badge / refresh button when connected to Google Sheets -->
-          <button
-            v-if="cloudActive"
-            type="button"
-            class="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-100 transition-all flex items-center justify-center shadow-sm"
-            title="เชื่อมต่อ Google Sheets แล้ว — กดเพื่อรีเฟรชข้อมูลล่าสุด"
-            @click="syncPublicFromCloud"
-          >
-            <i class="fa-solid fa-cloud-arrow-down text-xs" :class="{ 'animate-pulse': syncingCloud }"></i>
-          </button>
-
-          <button
-            v-if="weddingConfig.backend?.showPublicStudio !== false"
-            type="button"
-            class="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-blush-200 text-blush-600 hover:bg-blush-50 transition-all flex items-center gap-1.5 shadow-sm"
-            title="อัปโหลดรูปและตั้งค่าการ์ดเอง"
-            @click="showStudio = true"
-          >
-            <i class="fa-solid fa-images text-[11px]"></i>
-            <span class="hidden sm:inline">จัดการรูปภาพ</span>
-          </button>
-
-          <!-- Couple Admin Button (also accessible via /#admin) -->
-          <button
-            type="button"
-            class="w-8 h-8 rounded-full bg-white border border-blush-200 text-blush-500 hover:bg-blush-50 transition-all flex items-center justify-center shadow-sm"
-            title="สำหรับคู่บ่าวสาว (ดูรายชื่อแขก RSVP & สลิป)"
-            @click="showAdmin = true"
-          >
-            <i class="fa-solid fa-lock text-[11px]"></i>
-          </button>
-
-          <button
-            type="button"
-            class="w-8 h-8 rounded-full bg-white border border-blush-200 text-blush-500 hover:bg-blush-50 transition-all flex items-center justify-center shadow-sm"
-            title="ดูซองจดหมายอีกครั้ง"
-            @click="replayEnvelope"
-          >
-            <i class="fa-regular fa-envelope text-xs"></i>
-          </button>
-        </div>
-      </div>
-
       <!-- Centered Wedding Editorial Container (framed gracefully on tablet & desktop) -->
       <div class="max-w-3xl mx-auto relative">
         <!-- Delicate botanical vertical frame lines on desktop -->
@@ -101,6 +37,7 @@
         <!-- 2. Photo Storytelling Layouts (Single, Two-Photo Pair, Multi-Photo Gallery) -->
         <PhotoStorySection
           :photos="weddingConfig.photos"
+          :show-studio-button="false"
           @preview-image="openLightbox"
           @open-studio="showStudio = true"
         />
@@ -117,8 +54,11 @@
           :dress-code="weddingConfig.dressCode"
         />
 
-        <!-- 4. Location (Google Maps API / Interactive Map) -->
-        <LocationMapSection :location="weddingConfig.location" />
+        <!-- 4. Location (Google Maps API / Interactive Map — mounts cleanly after envelope opens) -->
+        <LocationMapSection
+          :location="weddingConfig.location"
+          :active="isEnvelopeOpened"
+        />
 
         <!-- 5. RSVP (ตอบรับคำเชิญ) -->
         <RsvpSection
@@ -136,6 +76,7 @@
         <!-- 6.5 Bank QR Code & Transfer Slip Upload (Separate Section) -->
         <BankGiftSection
           :bank-gift="weddingConfig.bankGift"
+          :show-studio-button="false"
           @submit-slip="handleAddSlip"
           @preview-image="openLightbox"
           @open-studio="showStudio = true"
@@ -194,11 +135,11 @@
       </div>
     </transition>
 
-    <!-- Couple Photo & Card Customization Studio Modal -->
+    <!-- Couple Photo & Card Customization Studio Modal (accessible via /studio or from /admin) -->
     <PhotoStudioModal
       v-if="showStudio"
       :config="weddingConfig"
-      @close="showStudio = false"
+      @close="closeStudio"
       @save="handleSaveConfig"
       @reset="handleResetConfig"
     />
@@ -370,8 +311,21 @@ function closeLightbox() {
 
 function closeAdmin() {
   showAdmin.value = false
-  if (window.location.hash === '#admin') {
-    history.replaceState(null, '', window.location.pathname + window.location.search)
+  if (
+    window.location.hash === '#admin' ||
+    window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/admin'
+  ) {
+    history.replaceState(null, '', '/')
+  }
+}
+
+function closeStudio() {
+  showStudio.value = false
+  if (
+    window.location.hash === '#studio' ||
+    window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/studio'
+  ) {
+    history.replaceState(null, '', '/')
   }
 }
 
@@ -526,11 +480,23 @@ function handleScroll() {
   showScrollTop.value = window.scrollY > 420
 }
 
-function handleHashChange() {
-  if (window.location.hash === '#admin') {
+function handleRouteCheck() {
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase()
+  const hash = window.location.hash.toLowerCase()
+
+  if (path === '/admin' || hash === '#admin') {
     isEnvelopeOpened.value = true
     contentReady.value = true
     showAdmin.value = true
+    nextTick(() => setupScrollReveal())
+    return
+  }
+
+  if (path === '/studio' || hash === '#studio') {
+    isEnvelopeOpened.value = true
+    contentReady.value = true
+    showStudio.value = true
+    nextTick(() => setupScrollReveal())
   }
 }
 
@@ -540,7 +506,8 @@ function scrollToTop() {
 
 onMounted(async () => {
   window.addEventListener('scroll', handleScroll, { passive: true })
-  window.addEventListener('hashchange', handleHashChange)
+  window.addEventListener('hashchange', handleRouteCheck)
+  window.addEventListener('popstate', handleRouteCheck)
 
   // Restore saved liked IDs
   const savedLikes = await dbGet(STORAGE_KEYS.likedIds, [])
@@ -583,13 +550,14 @@ onMounted(async () => {
     await syncPublicFromCloud()
   }
 
-  // Allow direct /#admin access for the couple without opening the envelope
-  handleHashChange()
+  // Allow direct /admin, /#admin, /studio, /#studio access without showing public buttons
+  handleRouteCheck()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleScroll)
-  window.removeEventListener('hashchange', handleHashChange)
+  window.removeEventListener('hashchange', handleRouteCheck)
+  window.removeEventListener('popstate', handleRouteCheck)
   if (revealObserver) revealObserver.disconnect()
 })
 </script>

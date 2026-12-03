@@ -79,6 +79,7 @@
                   <path d="M60 67.5s-7.5-4.6-7.5-9.8a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.2-7.5 9.8-7.5 9.8z" fill="#C8828A"/>
                 </svg>
                 <button
+                  v-if="showStudioButton"
                   type="button"
                   class="mt-1 text-[11px] text-blush-600 underline underline-offset-2 hover:text-blush-700"
                   @click="$emit('open-studio')"
@@ -213,6 +214,7 @@ import { compressImageFile } from '@/utils/storage'
 
 const props = defineProps({
   bankGift: { type: Object, required: true },
+  showStudioButton: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['submit-slip', 'preview-image', 'open-studio'])

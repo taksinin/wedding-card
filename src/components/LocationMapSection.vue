@@ -15,31 +15,70 @@
       </div>
 
       <div class="wedding-card rounded-[30px] overflow-hidden">
-        <!-- Map Container: Google Maps JS API when API key is set, else graceful Google Maps Embed -->
-        <div class="relative w-full h-[270px] sm:h-[320px] bg-blush-50">
+        <!-- Map Container: mounts ONLY after envelope opens so mobile Safari/LINE never initializes a 0x0 gray box -->
+        <div class="relative w-full h-[280px] sm:h-[330px] bg-[#FAF2F3] overflow-hidden">
+          <!-- Pretty fallback backdrop visible while map tiles load (never shows ugly blank gray) -->
           <div
-            v-if="useJsApi"
-            ref="mapContainerRef"
-            class="w-full h-full"
-          ></div>
+            class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center"
+            style="background-image: linear-gradient(rgba(223,179,186,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(223,179,186,0.22) 1px, transparent 1px); background-size: 28px 28px;"
+          >
+            <div class="w-12 h-12 rounded-full bg-white border border-blush-200 text-blush-500 flex items-center justify-center shadow-sm mb-2.5">
+              <i class="fa-solid fa-location-dot text-xl"></i>
+            </div>
+            <p class="text-xs sm:text-sm font-medium text-ink">
+              {{ location.venueNameTH || location.venueName }}
+            </p>
+            <p class="text-[11px] text-ink-muted mt-1">
+              {{ mapLoaded ? '' : 'กำลังโหลดแผนที่...' }}
+            </p>
+          </div>
 
-          <iframe
-            v-else
-            :src="embedMapUrl"
-            class="w-full h-full border-0"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-            allowfullscreen
-            title="Wedding Venue Google Map"
-          ></iframe>
+          <!-- Active Map Layer (mounted only when page is visible!) -->
+          <template v-if="shouldMountMap">
+            <div
+              v-if="useJsApi && mapProvider === 'google'"
+              ref="mapContainerRef"
+              class="relative z-10 w-full h-full"
+            ></div>
 
-          <!-- Small badge indicating Google Maps status -->
+            <iframe
+              v-else
+              :key="`${mapProvider}-${location.lat}-${location.lng}`"
+              :src="mapProvider === 'google' ? googleEmbedUrl : osmEmbedUrl"
+              class="relative z-10 w-full h-full border-0 transition-opacity duration-500"
+              :class="mapLoaded ? 'opacity-100' : 'opacity-0'"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+              title="Wedding Venue Map"
+              @load="mapLoaded = true"
+            ></iframe>
+          </template>
+
+          <!-- Top-left Map Label -->
           <div
-            class="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[11px] text-blush-700 font-medium shadow-sm border border-blush-200/80 flex items-center gap-1.5"
+            class="absolute top-3 left-3 z-20 px-3 py-1 rounded-full bg-white/95 text-[11px] text-blush-700 font-medium shadow-sm border border-blush-200/80 flex items-center gap-1.5"
           >
             <i class="fa-solid fa-location-dot text-blush-500"></i>
-            <span>{{ useJsApi ? 'Google Maps API' : 'Google Maps' }}</span>
+            <span>
+              {{
+                mapProvider === 'osm'
+                  ? 'แผนที่สำรอง'
+                  : useJsApi
+                    ? 'Google Maps API'
+                    : 'Google Maps'
+              }}
+            </span>
           </div>
+
+          <!-- Top-right Fallback Toggle (helpful if guest's browser/LINE blocks Google iframe) -->
+          <button
+            type="button"
+            class="absolute top-3 right-3 z-20 px-3 py-1 rounded-full bg-white/95 text-[11px] text-ink-soft hover:text-blush-600 font-medium shadow-sm border border-blush-200/80 flex items-center gap-1 transition-colors"
+            @click="toggleMapProvider"
+          >
+            <i class="fa-solid fa-layer-group text-[10px] text-blush-500"></i>
+            <span>{{ mapProvider === 'google' ? 'แผนที่สำรอง' : 'ใช้ Google Maps' }}</span>
+          </button>
         </div>
 
         <!-- Venue Information -->
@@ -89,25 +128,39 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 
 const props = defineProps({
   location: { type: Object, required: true },
+  active: { type: Boolean, default: true },
 })
 
 const mapContainerRef = ref(null)
 const copied = ref(false)
 const jsApiLoaded = ref(false)
+const mapLoaded = ref(false)
+const mapProvider = ref('google') // 'google' | 'osm'
+const shouldMountMap = ref(false)
 
 const useJsApi = computed(() => Boolean(props.location.googleMapsApiKey && jsApiLoaded.value))
 
-const embedMapUrl = computed(() => {
-  const { lat, lng, placeQuery } = props.location
+// Direct www.google.com/maps URL (no redirect) with Thai language for maximum mobile compatibility
+const googleEmbedUrl = computed(() => {
+  const { lat, lng, placeQuery, venueName } = props.location
   const query =
     lat && lng
       ? `${lat},${lng}`
-      : encodeURIComponent(placeQuery || props.location.venueName)
-  return `https://maps.google.com/maps?q=${query}&t=&z=15&ie=UTF8&iwloc=&output=embed`
+      : encodeURIComponent(placeQuery || venueName)
+  return `https://www.google.com/maps?q=${query}&hl=th&z=15&output=embed`
+})
+
+// 100% reliable OpenStreetMap interactive embed fallback (works even when LINE/Safari blocks Google iframes)
+const osmEmbedUrl = computed(() => {
+  const lat = Number(props.location.lat) || 13.7267
+  const lng = Number(props.location.lng) || 100.5105
+  const delta = 0.008
+  const bbox = `${lng - delta}%2C${lat - delta}%2C${lng + delta}%2C${lat + delta}`
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`
 })
 
 const googleMapsDirectionsUrl = computed(() => {
@@ -117,6 +170,11 @@ const googleMapsDirectionsUrl = computed(() => {
   }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueName)}`
 })
+
+function toggleMapProvider() {
+  mapLoaded.value = false
+  mapProvider.value = mapProvider.value === 'google' ? 'osm' : 'google'
+}
 
 function loadGoogleMapsScript(apiKey) {
   return new Promise((resolve, reject) => {
@@ -142,21 +200,18 @@ function loadGoogleMapsScript(apiKey) {
 }
 
 async function initGoogleMap() {
-  if (!props.location.googleMapsApiKey) {
+  if (!shouldMountMap.value || !props.location.googleMapsApiKey) {
     jsApiLoaded.value = false
     return
   }
   try {
     const maps = await loadGoogleMapsScript(props.location.googleMapsApiKey)
     jsApiLoaded.value = true
-
-    // Wait one microtask for v-if container to mount
-    await new Promise((r) => setTimeout(r, 30))
+    await nextTick()
     if (!mapContainerRef.value) return
 
     const center = { lat: Number(props.location.lat), lng: Number(props.location.lng) }
 
-    // Custom soft pastel ivory & blush wedding map styling
     const weddingMapStyle = [
       { elementType: 'geometry', stylers: [{ color: '#fdf8f8' }] },
       { elementType: 'labels.text.fill', stylers: [{ color: '#6e5659' }] },
@@ -191,9 +246,20 @@ async function initGoogleMap() {
     })
     infoWindow.open(map, marker)
     marker.addListener('click', () => infoWindow.open(map, marker))
+    mapLoaded.value = true
   } catch {
     jsApiLoaded.value = false
   }
+}
+
+async function activateMap() {
+  if (!props.active) return
+  // Wait a short moment after <main> switches from display:none to display:block so dimensions are non-zero
+  await nextTick()
+  setTimeout(() => {
+    shouldMountMap.value = true
+    initGoogleMap()
+  }, 120)
 }
 
 async function copyAddress() {
@@ -209,6 +275,7 @@ async function copyAddress() {
   }
 }
 
-onMounted(initGoogleMap)
+onMounted(activateMap)
+watch(() => props.active, activateMap)
 watch(() => props.location.googleMapsApiKey, initGoogleMap)
 </script>

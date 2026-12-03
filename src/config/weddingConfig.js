@@ -133,7 +133,7 @@ export const defaultWeddingConfig = {
   // Google Sheets + Google Drive Backend (Apps Script Web App)
   // ใส่ URL ของ Google Apps Script ใน .env (VITE_GOOGLE_SCRIPT_URL) หรือวางตรงนี้เพื่อให้ทุกคนเห็นข้อมูลร่วมกันจริง
   backend: {
-    googleScriptUrl: import.meta.env.VITE_GOOGLE_SCRIPT_URL || '',
+    googleScriptUrl: import.meta.env.VITE_GOOGLE_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbzjWaD_ZnOLLT9r4fTZPU5Y65IW1iJIrr-JGUl7i1jg0_BNOlrwuEsE6O07XHmYaGc/exec',
     localAdminPin: import.meta.env.VITE_ADMIN_PIN || '2026',
     // ปรับเป็น false เมื่อ deploy ใช้งานจริง เพื่อให้แขกทั่วไปไม่เห็นปุ่ม "จัดการรูปภาพ" (บ่าวสาวยังเข้าผ่าน /#admin ได้)
     showPublicStudio: false,

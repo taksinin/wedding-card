@@ -110,8 +110,8 @@
         </div>
       </div>
 
-      <!-- Subtle couple photo-customize button -->
-      <div class="mt-6 text-center">
+      <!-- Subtle couple photo-customize button (hidden for guests unless enabled) -->
+      <div v-if="showStudioButton" class="mt-6 text-center">
         <button
           type="button"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm text-blush-600 bg-white/90 border border-blush-200 hover:border-blush-400 hover:bg-blush-50 transition-all shadow-sm"
@@ -128,6 +128,7 @@
 <script setup>
 defineProps({
   photos: { type: Object, required: true },
+  showStudioButton: { type: Boolean, default: false },
 })
 
 defineEmits(['preview-image', 'open-studio'])
